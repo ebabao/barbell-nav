@@ -1,0 +1,66 @@
+{
+  "at": "2026-12-29T05:55:50+08:00",
+  "date": "2026-12-29",
+  "run_id": "sync-20261229",
+  "status": "ok",
+  "source": "中证指数 / 新浪指数 / 新浪期货",
+  "fallback": false,
+  "new_rows_total": 3,
+  "results": [
+    {
+      "code": "H20269",
+      "label": "红利低波全收益",
+      "file": "H20269.csv",
+      "kind": "csindex",
+      "status": "updated",
+      "new_rows": 1,
+      "last_before": "2026-12-25",
+      "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "H11001",
+      "label": "中证全债",
+      "file": "H11001.csv",
+      "kind": "csindex",
+      "status": "updated",
+      "new_rows": 1,
+      "last_before": "2026-12-25",
+      "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "H11014",
+      "label": "中证短融",
+      "file": "H11014.csv",
+      "kind": "csindex",
+      "status": "updated",
+      "new_rows": 1,
+      "last_before": "2026-12-25",
+      "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "sz399006",
+      "label": "创业板指",
+      "file": "sz399006.csv",
+      "kind": "sina_index",
+      "status": "noop",
+      "new_rows": 0,
+      "last_before": "2026-12-28",
+      "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "AU0",
+      "label": "沪金主连",
+      "file": "AU0.csv",
+      "kind": "sina_futures",
+      "status": "noop",
+      "new_rows": 0,
+      "last_before": "2026-12-28",
+      "last_after": "2026-12-28",
+      "error": null
+    }
+  ]
+}

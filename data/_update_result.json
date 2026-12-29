@@ -1,9 +1,9 @@
 {
-  "at": "2026-12-29T12:10:05+08:00",
+  "at": "2026-12-29T16:40:14+08:00",
   "date": "2026-12-29",
   "run_id": "sync-20261229",
   "status": "ok",
-  "source": "中证指数 / 新浪指数 / 新浪期货",
+  "source": "中证指数 / 新浪指数 / 新浪期货 / 新浪ETF",
   "fallback": false,
   "new_rows_total": 0,
   "results": [
@@ -60,6 +60,77 @@
       "new_rows": 0,
       "last_before": "2026-12-28",
       "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "sh512890",
+      "label": "红利低波ETF",
+      "file": "512890.csv",
+      "kind": "sina_etf",
+      "status": "noop",
+      "new_rows": 0,
+      "last_before": "2026-12-28",
+      "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "sz159915",
+      "label": "创业板ETF",
+      "file": "159915.csv",
+      "kind": "sina_etf",
+      "status": "noop",
+      "new_rows": 0,
+      "last_before": "2026-12-28",
+      "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "sz159934",
+      "label": "黄金ETF",
+      "file": "159934.csv",
+      "kind": "sina_etf",
+      "status": "noop",
+      "new_rows": 0,
+      "last_before": "2026-12-28",
+      "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "sh511010",
+      "label": "国债ETF",
+      "file": "511010.csv",
+      "kind": "sina_etf",
+      "status": "noop",
+      "new_rows": 0,
+      "last_before": "2026-12-28",
+      "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "sh511360",
+      "label": "短融ETF",
+      "file": "511360.csv",
+      "kind": "sina_etf",
+      "status": "noop",
+      "new_rows": 0,
+      "last_before": "2026-12-28",
+      "last_after": "2026-12-28",
+      "error": null
+    },
+    {
+      "code": "sh512890",
+      "label": "红利低波ETF分红",
+      "file": "div_512890.csv",
+      "status": "noop",
+      "new_rows": 0,
+      "error": null
+    },
+    {
+      "code": "sh511010",
+      "label": "国债ETF分红",
+      "file": "div_511010.csv",
+      "status": "noop",
+      "new_rows": 0,
       "error": null
     }
   ]

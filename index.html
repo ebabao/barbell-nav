@@ -176,7 +176,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
   <div class="targets" id="targets"></div>
   <div class="note" id="basis"></div>
   <div class="card" style="margin-top:12px"><h3>可实盘 ETF 映射与指数版对照</h3><div class="tw"><table>
-    <thead><tr><th>腿</th><th>可实盘 ETF</th><th>代码</th><th>对应指数</th><th>当前仓位</th></tr></thead>
+    <thead><tr><th>腿</th><th>可实盘 ETF</th><th>代码</th><th>对照口径标的</th><th>当前仓位</th></tr></thead>
     <tbody id="etfMapBody"></tbody></table></div>
     <div class="body"><div class="note" id="cmpNote"></div></div></div>
 </section>
@@ -194,7 +194,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
     </div>
     <div class="chartbox" id="c_eq" style="position:relative"></div>
     <div class="stats" id="eqStats"></div>
-    <div class="body"><div class="note">策略净值与 50% 512890 + 50% 511010 月频再平衡基准均按区间首点归一化；金色虚线为长历史指数版策略（2011-04 起）的同日参考，浅蓝填充为策略跑赢基准部分、浅红为跑输部分。
+    <div class="body"><div class="note">策略净值与 50% 512890 + 50% 511010 月频再平衡基准均按区间首点归一化；金色虚线为长历史对照版策略（黄金腿同为 ETF 159934）的同日参考，浅蓝填充为策略跑赢基准部分、浅红为跑输部分。
       全部数据来自本页同源接口 <code>data/nav.json</code> 与 <code>data/nav_idx.json</code>，无外部数据引用。</div></div>
   </div>
 </section>
@@ -365,7 +365,7 @@ function renderHeader(){
  $("#cmpNote").innerHTML=`<strong>口径对照：</strong>ETF 版 ${esc(c.etf_window||"—")} 年化 <b>${nf(e.cagr,2,"%",true)}</b> ·
   最大回撤 <b>${nf(-e.max_drawdown,2,"%")}</b> · 夏普 <b>${nf(e.sharp,2)}</b>；
   同区间 50/50 基准（512890+511010）年化 ${nf((c.index||{}).cagr,2,"%",true)}、回撤 ${nf(-(c.index||{}).max_drawdown,2,"%")}。
-  长历史指数版策略（${esc(c.index_long_window||"—")}）年化 ${nf(ix.cagr,2,"%",true)} · 最大回撤 ${nf(-ix.max_drawdown,2,"%")} · 夏普 ${nf(ix.sharp,2)}，
+  长历史对照版策略（${esc(c.index_long_window||"—")}）年化 ${nf(ix.cagr,2,"%",true)} · 最大回撤 ${nf(-ix.max_drawdown,2,"%")} · 夏普 ${nf(ix.sharp,2)}，
   详见 <a href="data/nav_idx.json">nav_idx.json</a>。ETF 已还原 512890 份额折算与 512890/511010 累计分红。`;
 }
 function renderKPI(){
@@ -412,7 +412,7 @@ function renderEquity(){
  if(S.navIdx&&S.navIdx.dates){
   const map={};S.navIdx.dates.forEach((x,i)=>map[x]=S.navIdx.nav[i]);
   const idxVals=d.map(x=>map[x]===undefined?null:(map[x]/map[d[0]]-1)*100);
-  if(idxVals.every(v=>v!==null))series.push({name:"长历史指数版参考",values:idxVals,color:"#b8860b",dash:true,width:1.4});
+  if(idxVals.every(v=>v!==null))series.push({name:"长历史对照版参考",values:idxVals,color:"#b8860b",dash:true,width:1.4});
  }
  svgChart($("#c_eq"),d,series,{unit:"%",digits:1,fillExtra:!!s2});
  const dd=nav.map((v,i)=>{let p=-Infinity;for(let j=0;j<=i;j++)p=Math.max(p,nav[j]);return (v/p-1)*100;});

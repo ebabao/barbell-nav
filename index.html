@@ -253,7 +253,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
   <div class="grid2">
     <div class="card"><h3>策略工程指标</h3><div class="body"><div class="kv" id="engKV"></div></div></div>
     <div class="card"><h3>自动化同步与部署</h3><div class="body"><div class="kv" id="opsKV"></div>
-      <div class="note">每日由 GitHub Actions 定时任务运行 <code>scripts/update_data.py</code>：抓数（中证指数 / 新浪指数 / 新浪期货）
+      <div class="note">每日由 GitHub Actions 定时任务运行 <code>scripts/update_data.py</code>：抓数（中证指数 / 新浪指数 / 新浪 ETF）
       → 引擎回放 → <code>scripts/feed.py</code> 生成 <code>data/</code> 接口（ETF 主口径 + 指数版对照）→ 提交并触发 Pages 部署。本页为静态文件，通过
       <code>fetch(..., {cache:"no-store"})</code> 读取最新接口，因此页面无需重建即可每日同步，
       策略模型接口与看板页面数据始终同源。</div></div></div>

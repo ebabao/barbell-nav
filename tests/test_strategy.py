@@ -14,19 +14,19 @@ import strategy as S  # noqa: E402
 
 RAW = os.path.join(ROOT, "data", "raw")
 
-# 固定区间基准（2011-04-01 ~ 2026-12-28，月频，单边成本 0.05%，夏普为超额短融口径）
+# 固定区间基准（2013-12-16 ~ 2026-12-28，黄金腿为 ETF 159934；月频，单边成本 0.05%，夏普为超额短融口径）
 BASELINE = {
-    "start": "2011-04-01",
+    "start": "2013-12-16",
     "end": "2026-12-28",
-    "years": 15.74,
-    "cagr": 8.62,
-    "vol": 6.38,
-    "mdd": -9.85,
-    "sharpe": 0.7989,
-    "calmar": 0.8751,
-    "total": 267.61,
-    "pos_years": 15,
-    "n_years": 15,
+    "years": 13.03,
+    "cagr": 9.75,
+    "vol": 6.41,
+    "mdd": -9.47,
+    "sharpe": 0.9963,
+    "calmar": 1.0298,
+    "total": 236.06,
+    "pos_years": 13,
+    "n_years": 13,
 }
 CUTOFF = "2026-12-28"
 
@@ -80,7 +80,7 @@ class TestBaseline(unittest.TestCase):
         last = self.out.iloc[-1]
         self.assertAlmostEqual(last[f"w_{S.DIV}"], 0.3276, places=3)
         self.assertAlmostEqual(last[f"w_{S.CYB}"], 0.0, places=3)
-        self.assertAlmostEqual(last[f"w_{S.AU}"], 0.1729, places=3)
+        self.assertAlmostEqual(last[f"w_{S.AU}"], 0.1733, places=3)
         self.assertAlmostEqual(last[f"w_{S.BOND}"], 0.30, places=3)
         self.assertAlmostEqual(last[f"w_{S.SHORT}"], 0.1995, places=3)
 
@@ -189,6 +189,11 @@ class TestEtfVersion(unittest.TestCase):
     def test_etf_map_codes(self):
         self.assertEqual([S.ETF_NAMES[a][1] for a in S.ASSETS],
                          ["512890", "159915", "159934", "511010", "511360"])
+
+    def test_no_futures_code_in_universe(self):
+        # 黄金腿两口径均使用可实盘 ETF，不再出现期货主连代码
+        self.assertEqual(S.NAMES[S.AU][1], "159934")
+        self.assertEqual(S.ETF_NAMES[S.AU][1], "159934")
 
 
 if __name__ == "__main__":

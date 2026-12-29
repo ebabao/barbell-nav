@@ -160,7 +160,7 @@ def _data_fingerprint(files: tuple[str, ...]) -> str:
 
 
 ETF_RAW_FILES = tuple(S.ETF_FILES.values()) + tuple(S.ETF_DIVIDEND_FILES.values())
-IDX_RAW_FILES = ("H20269.csv", "H11001.csv", "H11014.csv", "sz399006.csv", "AU0.csv")
+IDX_RAW_FILES = ("H20269.csv", "H11001.csv", "H11014.csv", "sz399006.csv", "159934.csv")
 
 
 def _load_audit() -> dict:
@@ -383,7 +383,7 @@ def main():
         },
         "sync": {"last_sync": (update or {}).get("at") or m["end"],
                  "status": "ok" if sync_ok else "partial_error",
-                 "source": "中证指数 / 新浪指数 / 新浪期货 / 新浪ETF", "fallback": False,
+                  "source": "中证指数 / 新浪指数 / 新浪ETF", "fallback": False,
                  "last_data_update": (update or {}).get("date", m["end"]),
                  "new_rows": (update or {}).get("new_rows_total", 0),
                  "run_id": (update or {}).get("run_id", "manual")},

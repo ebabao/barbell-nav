@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """哑铃策略引擎 · 推荐均衡档（债底仓 30% + 风险腿目标波动 10%）。
 
-规则（与研究报告口径一致）：
-  - 资产池：红利低波全收益(H20269)、创业板指(399006)、沪金主连(AU0)、
-            中证全债(H11001)、中证短融(H11014)；
+ 规则（与研究报告口径一致）：
+   - 主口径为可实盘 ETF 五腿（见 ETF_NAMES / ETF_FILES）；
+   - 对照口径资产池：红利低波全收益(H20269)、创业板指(399006)、黄金ETF(159934)、
+             中证全债(H11001)、中证短融(H11014)；
   - 每月首个交易日调仓；信号取上一交易日收盘（月末信号、次月首日执行，无未来函数）；
   - 固定债券底仓 30%（中证全债）；
   - 风险腿预算池 = 70%，按红利低波/创业板/黄金过去 60 日年化波动率倒数归一化分配；
@@ -40,7 +41,7 @@ START = "2011-04-01"
 NAMES = {
     DIV: ("红利低波全收益", "H20269", "股票/左端防御"),
     CYB: ("创业板指", "399006", "股票/右端进攻"),
-    AU: ("沪金主连", "AU0", "商品/右端进攻"),
+    AU: ("黄金ETF", "159934", "商品/右端进攻"),
     BOND: ("中证全债", "H11001", "债券/压舱石"),
     SHORT: ("中证短融", "H11014", "现金/短债"),
 }
@@ -82,17 +83,12 @@ def _read_sina_index(path: str) -> pd.Series:
     return d.set_index("date")["close"].astype(float).sort_index().dropna()
 
 
-def _read_sina_futures(path: str) -> pd.Series:
-    d = pd.read_csv(path)
-    d["日期"] = pd.to_datetime(d["日期"])
-    return d.set_index("日期")["收盘价"].astype(float).sort_index().dropna()
-
-
 def load_raw(raw_dir: str = "data/raw") -> dict[str, pd.Series]:
+    """对照口径（长历史）行情：黄金腿同样使用可实盘 ETF 159934，不再依赖期货主连。"""
     return {
         DIV: _read_csi(f"{raw_dir}/H20269.csv"),
         CYB: _read_sina_index(f"{raw_dir}/sz399006.csv"),
-        AU: _read_sina_futures(f"{raw_dir}/AU0.csv"),
+        AU: _read_sina_index(f"{raw_dir}/159934.csv"),
         BOND: _read_csi(f"{raw_dir}/H11001.csv"),
         SHORT: _read_csi(f"{raw_dir}/H11014.csv"),
     }

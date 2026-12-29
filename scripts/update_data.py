@@ -4,7 +4,7 @@
 数据源：
   - 中证指数（经 akshare index_hist_csindex）：H20269 红利低波全收益 / H11001 中证全债 / H11014 中证短融；
   - 新浪指数（akshare index_zh_daily_sina）：sz399006 创业板指；
-  - 新浪期货（akshare futures_main_sina）：AU0 沪金主连。
+   - 新浪 ETF（akshare fund_etf_hist_sina）：五只可实盘场内 ETF（含黄金 ETF 159934）。
 
 流程：
   1. 读取 data/raw/*.csv 的本地最后日期；
@@ -34,7 +34,6 @@ CSI_COLUMNS = [
     "样本数量", "滚动市盈率",
 ]
 SINA_INDEX_COLUMNS = ["date", "open", "high", "low", "close", "volume"]
-SINA_FUTURES_COLUMNS = ["日期", "开盘价", "最高价", "最低价", "收盘价", "成交量", "持仓量", "动态结算价"]
 SINA_ETF_COLUMNS = ["date", "open", "high", "low", "close", "volume", "amount"]
 
 # 每个数据源：代码、本地文件、类型、日期列、收盘列、列顺序
@@ -47,8 +46,6 @@ SOURCES = [
      "date": "日期", "close": "收盘", "columns": CSI_COLUMNS, "label": "中证短融"},
     {"code": "sz399006", "file": "sz399006.csv", "kind": "sina_index",
      "date": "date", "close": "close", "columns": SINA_INDEX_COLUMNS, "label": "创业板指"},
-    {"code": "AU0", "file": "AU0.csv", "kind": "sina_futures",
-     "date": "日期", "close": "收盘价", "columns": SINA_FUTURES_COLUMNS, "label": "沪金主连"},
     {"code": "sh512890", "file": "512890.csv", "kind": "sina_etf",
      "date": "date", "close": "close", "columns": SINA_ETF_COLUMNS, "label": "红利低波ETF"},
     {"code": "sz159915", "file": "159915.csv", "kind": "sina_etf",
@@ -81,8 +78,6 @@ def _fetch(src: dict, start: str, end: str) -> pd.DataFrame:
         df = ak.index_hist_csindex(symbol=src["code"], start_date=start, end_date=end)
     elif kind == "sina_index":
         df = ak.index_zh_daily_sina(symbol=src["code"])
-    elif kind == "sina_futures":
-        df = ak.futures_main_sina(symbol=src["code"])
     elif kind == "sina_etf":
         df = ak.fund_etf_hist_sina(symbol=src["code"])
     else:  # pragma: no cover
@@ -235,7 +230,7 @@ def main() -> int:
         "date": args.date,
         "run_id": "sync-" + args.date.replace("-", ""),
         "status": "ok" if ok_all else "partial_error",
-        "source": "中证指数 / 新浪指数 / 新浪期货 / 新浪ETF",
+        "source": "中证指数 / 新浪指数 / 新浪ETF",
         "fallback": False,
         "new_rows_total": int(sum(r["new_rows"] for r in results)),
         "results": results,

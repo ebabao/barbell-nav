@@ -1,1 +1,1 @@
-{"schema":"barbell-nav/sync_audit/v1","runs":[{"run_id":"sync-20261229","at":"2026-12-29T06:00:16+08:00","status":"ok","source":"中证指数 / 新浪指数 / 新浪期货","new":0,"fallback":false,"reconcile_pp":0}],"last_run":"2026-12-29T06:00:16+08:00"}
+{"schema":"barbell-nav/sync_audit/v1","runs":[{"run_id":"sync-20261229","at":"2026-12-29T16:34:26+08:00","status":"ok","source":"中证指数 / 新浪指数 / 新浪期货 / 新浪ETF","new":1,"fallback":false,"reconcile_pp":0}],"last_run":"2026-12-29T16:34:26+08:00"}

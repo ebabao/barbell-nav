@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """生成哑铃策略看板同源数据接口（nav / weights / signal / meta / sync_audit + csv）。
 
+默认主口径为「可实盘 ETF 版」（512890 / 159915 / 159934 / 511010 / 511360，分红还原总收益），
+同时输出指数版对照（_idx.json）；两套接口均由同一套策略引擎回放生成。
+
 幂等：接口内容（含数据指纹）未变化时不重写文件，避免每日无意义提交。
 同步审计：读取 scripts/update_data.py 写出的 data/_update_result.json 并追加到
 data/sync_audit.json，保留最近 60 条记录。
@@ -26,6 +29,7 @@ TZ = dt.timezone(dt.timedelta(hours=8))
 AUDIT_MAX = 60
 UPDATE_RESULT = os.path.join(DATA, "_update_result.json")
 SCHEMA = "barbell-nav"
+ETF_BENCH = {S.DIV: 0.5, S.BOND: 0.5}
 
 CLASS_MAP = {
     S.DIV: "股票/左端防御",
@@ -107,9 +111,9 @@ def _rebalance_table(out: pd.DataFrame) -> list[dict]:
 
 
 def _benchmark_equity(px: pd.DataFrame, cost: float = S.COST) -> pd.Series:
-    """基准：50% 红利低波全收益 + 50% 中证全债，月频等权再平衡（同成本口径）。"""
-    w = pd.Series({S.DIV: 0.5, S.BOND: 0.5})
-    rets = px[[S.DIV, S.BOND]].pct_change().fillna(0.0)
+    """基准：50% 红利低波 + 50% 国债，月频等权再平衡（同成本口径）。"""
+    w = pd.Series(ETF_BENCH)
+    rets = px[list(ETF_BENCH)].pct_change().fillna(0.0)
     periods = px.index.to_period("M")
     eq = pd.Series(1.0, index=px.index)
     cur, vals, wprev = 1.0, None, None
@@ -146,13 +150,17 @@ def _yearly(nav_series: pd.Series) -> list[dict]:
     return rows
 
 
-def _data_fingerprint() -> str:
+def _data_fingerprint(files: tuple[str, ...]) -> str:
     h = hashlib.sha256()
-    for name in ("H20269.csv", "H11001.csv", "H11014.csv", "sz399006.csv", "AU0.csv"):
+    for name in files:
         p = os.path.join(RAW, name)
         with open(p, "rb") as f:
             h.update(f.read())
     return h.hexdigest()[:16]
+
+
+ETF_RAW_FILES = tuple(S.ETF_FILES.values()) + tuple(S.ETF_DIVIDEND_FILES.values())
+IDX_RAW_FILES = ("H20269.csv", "H11001.csv", "H11014.csv", "sz399006.csv", "AU0.csv")
 
 
 def _load_audit() -> dict:
@@ -215,18 +223,17 @@ def _write_csv(name: str, rows: list[dict], columns: list[str]) -> bool:
     return True
 
 
-def main():
-    out, m, px = S.run_all(RAW)
+def _build_payload(out: pd.DataFrame, m: dict, px: pd.DataFrame, fp: str,
+                   names: dict, raw_series: dict, tag: str) -> tuple[list[dict], dict]:
+    """生成一套完整的 nav/weights/signal 接口对象。"""
     eq = out["equity"]
-    cash = px[S.SHORT]
     bench_eq = _benchmark_equity(px)
-
     dates = [d.strftime("%Y-%m-%d") for d in out.index]
     nav_series = eq / eq.iloc[0]
     bench_series = bench_eq / bench_eq.iloc[0]
     dd = (nav_series / nav_series.cummax() - 1.0) * 100
 
-    metrics = _metrics(nav_series, cash=cash)
+    metrics = _metrics(nav_series, cash=px[S.SHORT])
     bench_metrics = _metrics(bench_series)
 
     monthly = nav_series.resample("ME").last().pct_change().dropna() * 100
@@ -239,11 +246,9 @@ def main():
     metrics["trades"] = max(len(rebal) - 1, 0)
     metrics["turnover"] = round(float(np.mean(turns)) if turns else 0.0, 2)
 
-    fp = _data_fingerprint()
-    written = []
-
     nav = {
         "schema": f"{SCHEMA}/nav/v1",
+        "mode": tag,
         "as_of": m["end"],
         "start": m["start"],
         "bars": len(out),
@@ -257,15 +262,14 @@ def main():
         "monthly": monthly_list,
         "yearly": yearly_list,
     }
-    if _dump("nav.json", nav):
-        written.append("nav.json")
 
     mean_w = {a: float(out[f"w_{a}"].mean()) for a in S.ASSETS}
     weights = {
         "schema": f"{SCHEMA}/weights/v1",
+        "mode": tag,
         "as_of": m["end"],
         "fingerprint": fp,
-        "wmean_asset": {S.NAMES[a][0]: round(mean_w[a] * 100, 2) for a in S.ASSETS},
+        "wmean_asset": {names[a][0]: round(mean_w[a] * 100, 2) for a in S.ASSETS},
         "class_weight": {CLASS_MAP[a]: round(mean_w[a] * 100, 2) for a in S.ASSETS},
         "L_mean": 1.0,
         "n_rebalance": metrics["trades"],
@@ -276,25 +280,24 @@ def main():
                for a in S.ASSETS},
         },
     }
-    if _dump("weights.json", weights):
-        written.append("weights.json")
 
     latest_w = {a: float(out[f"w_{a}"].iloc[-1]) for a in S.ASSETS}
     latest_rebal = rebal[-1]
     current = []
     for a in S.ASSETS:
-        name, code, _role = S.NAMES[a]
-        raw_series = S.load_raw(RAW)[a]
+        name, code, _role = names[a]
+        s = raw_series[a]
         current.append({
             "name": name,
             "code": code,
             "role": CLASS_MAP[a],
             "weight": round(latest_w[a] * 100, 2),
-            "price": round(float(raw_series.iloc[-1]), 2),
-            "date": raw_series.index[-1].strftime("%Y-%m-%d"),
+            "price": round(float(s.iloc[-1]), 2),
+            "date": s.index[-1].strftime("%Y-%m-%d"),
         })
     signal = {
         "schema": f"{SCHEMA}/signal/v1",
+        "mode": tag,
         "as_of": m["end"],
         "fingerprint": fp,
         "current": current,
@@ -306,7 +309,7 @@ def main():
                              "turnover": latest_rebal["turnover"]},
         "rebalances": [
             {"date": r["date"],
-             "names": " / ".join(f"{S.NAMES[a][0]} {r[f'w_{a}'] * 100:.1f}%" for a in S.ASSETS),
+             "names": " / ".join(f"{names[a][0]} {r[f'w_{a}'] * 100:.1f}%" for a in S.ASSETS),
              "turnover": r["turnover"],
              "exposure": 100.0,
              "kind": r["kind"],
@@ -315,8 +318,29 @@ def main():
         ],
         "n_rebalances": len(rebal),
     }
-    if _dump("signal.json", signal):
-        written.append("signal.json")
+    return [monthly_list, yearly_list, rebal, metrics, bench_metrics], {
+        "nav": nav, "weights": weights, "signal": signal}
+
+
+def main():
+    written = []
+
+    # 主口径：可实盘 ETF 版（分红还原）
+    out, m, px = S.run_all_etf(RAW, total_return=True)
+    fp = _data_fingerprint(ETF_RAW_FILES)
+    aux, docs = _build_payload(out, m, px, fp, S.ETF_NAMES, S.load_etf_raw(RAW, True), "etf")
+    monthly_list, yearly_list, rebal, metrics, bench_metrics = aux
+    for name, obj in docs.items():
+        if _dump(f"{name}.json", obj):
+            written.append(f"{name}.json")
+
+    # 对照口径：原始指数版（锁定 2011-04 起长历史基准）
+    out_i, m_i, px_i = S.run_all(RAW)
+    fp_i = _data_fingerprint(IDX_RAW_FILES)
+    aux_i, docs_i = _build_payload(out_i, m_i, px_i, fp_i, S.NAMES, S.load_raw(RAW), "index")
+    for name, obj in docs_i.items():
+        if _dump(f"{name}_idx.json", obj):
+            written.append(f"{name}_idx.json")
 
     # 同步审计
     update = None
@@ -333,11 +357,12 @@ def main():
     sync_ok = bool(update is None or update.get("status") == "ok")
     meta = {
         "schema": f"{SCHEMA}/meta/v1",
-        "name": "哑铃策略 · 推荐均衡档",
-        "version": "v1.0",
-        "model_code": "barbell_balanced_v1",
-        "source": "中证指数 H20269 / H11001 / H11014 · 新浪 399006 / AU0",
-        "basis": "债底仓30% + 风险腿目标波动10% · 60日逆波动 · 创业板MA200门控 · 月频 · 单边成本0.05%",
+        "name": "哑铃策略 · 推荐均衡档（可实盘 ETF 版）",
+        "version": "v2.0",
+        "model_code": "barbell_balanced_etf_v2",
+        "mode": "etf",
+        "source": "新浪 ETF 512890 / 159915 / 159934 / 511010 / 511360 + 分红表",
+        "basis": "债底仓30% + 风险腿目标波动10% · 60日逆波动 · 创业板MA200门控 · 月频 · 单边成本0.05% · ETF分红还原总收益",
         "as_of": m["end"],
         "start": m["start"],
         "bars": len(out),
@@ -346,9 +371,19 @@ def main():
         "params": {"bond_w": S.BOND_W, "target_vol": S.TARGET_VOL, "vol_window": S.VOL_WINDOW,
                    "ma_window": S.MA_WINDOW, "cost": S.COST},
         "target_assessment": {"sharpe_min": 0.75, "mdd_max": 0.15, "cagr_min": 0.06},
-        "sync": {"last_sync": m["end"],
+        "etf_map": [{"asset": a, "name": S.ETF_NAMES[a][0], "code": S.ETF_NAMES[a][1],
+                     "index_name": S.NAMES[a][0], "index_code": S.NAMES[a][1]}
+                    for a in S.ASSETS],
+        "comparison": {
+            "etf": {k: metrics[k] for k in ("cagr", "vol_ann", "sharp", "max_drawdown", "calmar", "total_return", "month_win")},
+            "index": {k: bench_metrics[k] for k in ("cagr", "vol_ann", "sharp", "max_drawdown", "calmar", "total_return", "month_win")},
+            "index_long_history": {k: aux_i[4][k] for k in ("cagr", "vol_ann", "sharp", "max_drawdown", "calmar", "total_return", "month_win")},
+            "index_long_window": f"{m_i['start']} ~ {m_i['end']}",
+            "etf_window": f"{m['start']} ~ {m['end']}",
+        },
+        "sync": {"last_sync": (update or {}).get("at") or m["end"],
                  "status": "ok" if sync_ok else "partial_error",
-                 "source": "中证指数 / 新浪指数 / 新浪期货", "fallback": False,
+                 "source": "中证指数 / 新浪指数 / 新浪期货 / 新浪ETF", "fallback": False,
                  "last_data_update": (update or {}).get("date", m["end"]),
                  "new_rows": (update or {}).get("new_rows_total", 0),
                  "run_id": (update or {}).get("run_id", "manual")},
@@ -363,8 +398,9 @@ def main():
     if _write_csv("monthly.csv", monthly_list, ["month", "ret_pct"]):
         written.append("monthly.csv")
 
-    print(json.dumps(metrics, ensure_ascii=False))
-    print("bench:", json.dumps(bench_metrics, ensure_ascii=False))
+    print("ETF:", json.dumps(metrics, ensure_ascii=False))
+    print("ETF bench:", json.dumps(bench_metrics, ensure_ascii=False))
+    print("INDEX long:", json.dumps(aux_i[4], ensure_ascii=False))
     print("rebalance count:", metrics["trades"], "written:", written)
 
 

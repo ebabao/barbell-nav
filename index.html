@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>哑铃策略 · 推荐均衡档 每日净值看板</title>
-<meta name="description" content="哑铃策略推荐均衡档：每日同步的净值、回撤、仓位、调仓与分年统计数据接口">
+<title>哑铃策略 · 可实盘 ETF 版 净值看板</title>
+<meta name="description" content="哑铃策略推荐均衡档可实盘 ETF 版：512890 / 159915 / 159934 / 511010 / 511360 每日同步净值、回撤、仓位、调仓与分年统计">
 <style>
 :root{--navy:#132a4a;--navy2:#1f3a5f;--brand:#2c5282;--gold:#b8860b;--ink:#22303f;
  --mut:#6b7a8c;--line:#dde4ec;--bg:#f4f6f9;--up:#d93025;--down:#0f9d58;--blue:#2563eb;
@@ -162,9 +162,9 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
 <div class="hero">
   <div class="wrap" style="padding-bottom:0">
     <div class="hero-eyebrow">BARBELL STRATEGY RESEARCH</div>
-    <h1>哑铃策略<span class="dot">·</span>推荐均衡档</h1>
-    <div class="hero-sub">债底仓 30% × 风险腿目标波动 10% × 创业板 MA200 门控 ——
-      左端红利防御、右端成长进攻，中间用债券压舱。策略年化 <b id="hb_cagr">—</b> · 夏普 <b id="hb_sharp">—</b> · 最大回撤 <b id="hb_dd">—</b></div>
+    <h1>哑铃策略<span class="dot">·</span>可实盘 ETF 版</h1>
+    <div class="hero-sub">红利低波 512890 × 创业板 159915 × 黄金 159934 × 国债 511010 × 短融 511360 ——
+      债底仓 30% × 风险腿目标波动 10% × 创业板 MA200 门控，分红还原总收益口径。策略年化 <b id="hb_cagr">—</b> · 夏普 <b id="hb_sharp">—</b> · 最大回撤 <b id="hb_dd">—</b></div>
   </div>
 </div>
 
@@ -175,6 +175,10 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
   <div class="card"><div class="kpis" id="kpis"></div></div>
   <div class="targets" id="targets"></div>
   <div class="note" id="basis"></div>
+  <div class="card" style="margin-top:12px"><h3>可实盘 ETF 映射与指数版对照</h3><div class="tw"><table>
+    <thead><tr><th>腿</th><th>可实盘 ETF</th><th>代码</th><th>对应指数</th><th>当前仓位</th></tr></thead>
+    <tbody id="etfMapBody"></tbody></table></div>
+    <div class="body"><div class="note" id="cmpNote"></div></div></div>
 </section>
 
 <section class="sec" id="equity">
@@ -190,8 +194,8 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
     </div>
     <div class="chartbox" id="c_eq" style="position:relative"></div>
     <div class="stats" id="eqStats"></div>
-    <div class="body"><div class="note">策略净值与 50% 红利低波全收益 + 50% 中证全债月频再平衡基准均按区间首点归一化；浅蓝填充为策略跑赢基准部分、浅红为跑输部分。
-      全部数据来自本页同源接口 <code>data/nav.json</code>，无外部数据引用。</div></div>
+    <div class="body"><div class="note">策略净值与 50% 512890 + 50% 511010 月频再平衡基准均按区间首点归一化；金色虚线为长历史指数版策略（2011-04 起）的同日参考，浅蓝填充为策略跑赢基准部分、浅红为跑输部分。
+      全部数据来自本页同源接口 <code>data/nav.json</code> 与 <code>data/nav_idx.json</code>，无外部数据引用。</div></div>
   </div>
 </section>
 
@@ -250,7 +254,7 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
     <div class="card"><h3>策略工程指标</h3><div class="body"><div class="kv" id="engKV"></div></div></div>
     <div class="card"><h3>自动化同步与部署</h3><div class="body"><div class="kv" id="opsKV"></div>
       <div class="note">每日由 GitHub Actions 定时任务运行 <code>scripts/update_data.py</code>：抓数（中证指数 / 新浪指数 / 新浪期货）
-      → 引擎回放 → <code>scripts/feed.py</code> 生成 <code>data/</code> 接口 → 提交并触发 Pages 部署。本页为静态文件，通过
+      → 引擎回放 → <code>scripts/feed.py</code> 生成 <code>data/</code> 接口（ETF 主口径 + 指数版对照）→ 提交并触发 Pages 部署。本页为静态文件，通过
       <code>fetch(..., {cache:"no-store"})</code> 读取最新接口，因此页面无需重建即可每日同步，
       策略模型接口与看板页面数据始终同源。</div></div></div>
   </div>
@@ -259,13 +263,13 @@ footer{color:#8a99ab;font-size:12px;text-align:center;padding:26px 0 8px;margin-
     <tbody id="auditBody"></tbody></table></div></div>
 </section>
 
-<footer>数据来源：本仓库同源策略数据接口（data/meta.json、nav.json、signal.json、weights.json、rebalances.csv）。<br>
-策略模型接口 = 五类资产日线固定参数回放（红利低波全收益 / 创业板指 / 沪金主连 / 中证全债 / 中证短融）；页面仅用于策略研究，不构成投资建议。市场有风险，投资需谨慎。</footer>
+<footer>数据来源：本仓库同源策略数据接口（data/meta.json、nav.json、signal.json、weights.json、rebalances.csv，指数版对照 nav_idx.json 等）。<br>
+策略模型接口 = 五只可实盘 ETF 日线固定参数回放（512890 / 159915 / 159934 / 511010 / 511360，分红与折算已还原）；页面仅用于策略研究，不构成投资建议。市场有风险，投资需谨慎。</footer>
 </div>
 
 <script>
 "use strict";
-const S={meta:null,nav:null,sig:null,wts:null,audit:null,gran:"day",range:"all"};
+const S={meta:null,nav:null,navIdx:null,sig:null,wts:null,audit:null,gran:"day",range:"all"};
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const get=async p=>{const r=await fetch(p,{cache:"no-store"});if(!r.ok)throw new Error(p+" HTTP "+r.status);return r.json();};
 const nf=(v,d,unit,signed)=>{if(v===null||v===undefined||Number.isNaN(v))return "—";
@@ -352,6 +356,17 @@ function renderHeader(){
   p("净值截至",m.as_of)+p("交易日",m.bars)+p("模型",m.model_code)+
   p("参数指纹",m.params_fp)+p("数据源",sy.source)+
   p("run_id",sy.run_id||"—")+(bad?p("回退","抓数失败，沿用上一版快照","warn"):p("同步状态",sy.status,"ok"));
+ const mp=m.etf_map||[],cur=S.sig&&S.sig.current||[];
+ $("#etfMapBody").innerHTML=mp.map((x,i)=>`<tr><td>${["左端防御","右端进攻","右端进攻","债券压舱","现金/短债"][i]}</td>
+  <td>${esc(x.name)}</td><td><span class="badge">${esc(x.code)}</span></td>
+  <td>${esc(x.index_name)} (${esc(x.index_code)})</td>
+  <td>${cur[i]?nf(cur[i].weight,2,"%"):"—"}</td></tr>`).join("");
+ const c=m.comparison||{},e=c.etf||{},ix=c.index_long_history||{};
+ $("#cmpNote").innerHTML=`<strong>口径对照：</strong>ETF 版 ${esc(c.etf_window||"—")} 年化 <b>${nf(e.cagr,2,"%",true)}</b> ·
+  最大回撤 <b>${nf(-e.max_drawdown,2,"%")}</b> · 夏普 <b>${nf(e.sharp,2)}</b>；
+  同区间 50/50 基准（512890+511010）年化 ${nf((c.index||{}).cagr,2,"%",true)}、回撤 ${nf(-(c.index||{}).max_drawdown,2,"%")}。
+  长历史指数版策略（${esc(c.index_long_window||"—")}）年化 ${nf(ix.cagr,2,"%",true)} · 最大回撤 ${nf(-ix.max_drawdown,2,"%")} · 夏普 ${nf(ix.sharp,2)}，
+  详见 <a href="data/nav_idx.json">nav_idx.json</a>。ETF 已还原 512890 份额折算与 512890/511010 累计分红。`;
 }
 function renderKPI(){
  const n=S.nav,m=n.metrics,b=n.benchmark_equal_weight||{};
@@ -361,7 +376,7 @@ function renderKPI(){
  const items=[
   ["累计收益",nf(m.total_return,2,"%",true),"起点归一化 · 净值 "+nf(m.final_nav,3)],
   ["策略年化",nf(m.cagr,2,"%",true),"复利年化 · 评估期口径"],
-  ["基准年化",nf(b.cagr,2,"%",true),"50/50 红利低波+中证全债"],
+   ["基准年化",nf(b.cagr,2,"%",true),"50/50 512890+511010"],
   ["夏普比率",nf(m.sharp,3),"超额短融口径 · 年化波动 "+nf(m.vol_ann,2,"%")],
   ["最大回撤",nf(-m.max_drawdown,2,"%"),"峰谷 · 同口径"],
   ["卡玛比率",nf(m.calmar,3),"年化 / 最大回撤"],
@@ -384,16 +399,21 @@ function renderKPI(){
   <div class="ico">${ok?"✓":"!"}</div><div><div class="t1">${a}</div><div class="t2">${b}</div></div>
   <span class="badge">${ok?"达成":"未达成"} · ${c}</span></div>`).join("");
  const r=S.meta.reconcile||{};
- $("#basis").innerHTML=`<strong>口径说明：</strong>${esc(S.meta.basis)}。策略与基准指标由模型接口逐日回放生成，与官方口径对账偏差 <b>${r.max_abs_diff_pp!==undefined?r.max_abs_diff_pp:0}pp</b>（${r.ok?"通过":"如实披露"}）。`;
+ $("#basis").innerHTML=`<strong>口径说明：</strong>${esc(S.meta.basis)}。策略与基准指标由模型接口逐日回放生成（${esc(S.meta.start)} ~ ${esc(S.meta.as_of)}，受短融ETF 511360 上市日约束），与官方口径对账偏差 <b>${r.max_abs_diff_pp!==undefined?r.max_abs_diff_pp:0}pp</b>（${r.ok?"通过":"如实披露"}）。`;
 }
 function renderEquity(){
  const n=S.nav,ix=viewIdx(),d=pick(n.dates,ix);
  const nav=pick(n.nav,ix),bench=n.bench?pick(n.bench,ix):null;
  const ren=a=>a.map(v=>(v/a[0]-1)*100);
  const s1=ren(nav),s2=bench?ren(bench):null;
- const series=[{name:"哑铃策略 · 推荐均衡档",values:s1,color:"#d93025",area:true,width:2.2}];
- if(s2)series.push({name:"50/50 红利低波+中证全债 基准",values:s2,color:"#7c8db0",dash:true,width:1.7});
+  const series=[{name:"哑铃策略 · 可实盘 ETF 版",values:s1,color:"#d93025",area:true,width:2.2}];
+  if(s2)series.push({name:"50/50 512890+511010 基准",values:s2,color:"#7c8db0",dash:true,width:1.7});
  $("#chartMeta").textContent=`日线/周线/月线 · ${d.length} 点 · 截至 ${d[d.length-1]}`;
+ if(S.navIdx&&S.navIdx.dates){
+  const map={};S.navIdx.dates.forEach((x,i)=>map[x]=S.navIdx.nav[i]);
+  const idxVals=d.map(x=>map[x]===undefined?null:(map[x]/map[d[0]]-1)*100);
+  if(idxVals.every(v=>v!==null))series.push({name:"长历史指数版参考",values:idxVals,color:"#b8860b",dash:true,width:1.4});
+ }
  svgChart($("#c_eq"),d,series,{unit:"%",digits:1,fillExtra:!!s2});
  const dd=nav.map((v,i)=>{let p=-Infinity;for(let j=0;j<=i;j++)p=Math.max(p,nav[j]);return (v/p-1)*100;});
  const last=s1[s1.length-1],mdd=Math.min.apply(null,dd);
@@ -478,13 +498,14 @@ function renderOps(){
  const kv=(o)=>`<div class="kv">${Object.keys(o).map(k=>`<div class="k">${esc(k)}</div><div class="v">${esc(o[k])}</div>`).join("")}</div>`;
  const sy=S.meta.sync||{},p=S.meta.policy||{},pm=S.meta.params||{};
  $("#engKV").innerHTML=kv({
-  "策略版本":"推荐均衡档 v1.0（barbell_balanced_v1）",
-  "资产池":"红利低波全收益 / 创业板指 / 沪金主连 / 中证全债 / 中证短融",
+  "策略版本":"可实盘 ETF 版 v2.0（barbell_balanced_etf_v2）",
+  "资产池":"512890 / 159915 / 159934 / 511010 / 511360（分红还原总收益）",
   "债底仓":nf((pm.bond_w||0.30)*100,0,"%"),
   "目标波动":nf((pm.target_vol||0.10)*100,0,"%")+" · 60 日逆波动窗口",
   "趋势门控":"创业板收盘跌破 200 日均线 → 份额转入中证短融",
   "调仓频率":"每月首个交易日 · 单边成本 "+nf((pm.cost||0.0005)*100,2,"%"),
-  "回测区间":S.meta.start+" ~ "+S.meta.as_of+" · "+S.meta.bars+" 个交易日"});
+  "回测区间":S.meta.start+" ~ "+S.meta.as_of+" · "+S.meta.bars+" 个交易日",
+  "数据源":"新浪 ETF 日线 + 分红表（512890 折算已还原）"});
  $("#opsKV").innerHTML=kv({
   "最近同步":esc(sy.last_sync?sy.last_sync.replace("T"," ").slice(0,19):"—"),
   "run_id":esc(sy.run_id||"—"),"状态 / 数据源":esc(sy.status)+" / "+esc(sy.source),
@@ -516,10 +537,11 @@ let rt=null;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout
 })();
 (async function boot(){
  try{
-  const [m,n,s,w,a]=await Promise.all([
+  const [m,n,s,w,a,ni]=await Promise.all([
    get("./data/meta.json"),get("./data/nav.json"),get("./data/signal.json"),
-   get("./data/weights.json"),get("./data/sync_audit.json").catch(()=>({runs:[]}))]);
-  S.meta=m;S.nav=n;S.sig=s;S.wts=w;S.audit=a;
+   get("./data/weights.json"),get("./data/sync_audit.json").catch(()=>({runs:[]})),
+   get("./data/nav_idx.json").catch(()=>null)]);
+  S.meta=m;S.nav=n;S.sig=s;S.wts=w;S.audit=a;S.navIdx=ni;
   renderAll();
  }catch(e){
   $("#live").innerHTML='<i></i><span>接口加载失败</span>';

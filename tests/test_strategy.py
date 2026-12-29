@@ -129,5 +129,67 @@ class TestCost(unittest.TestCase):
         self.assertLess(paid["equity"].iloc[-1], free["equity"].iloc[-1])
 
 
+# 可实盘 ETF 版基准（2020-09-25 ~ 2026-12-28，分红还原总收益口径）
+ETF_BASELINE = {
+    "start": "2020-09-25",
+    "end": "2026-12-28",
+    "cagr": 9.22,
+    "vol": 6.06,
+    "mdd": -3.99,
+    "sharpe": 1.1832,
+    "calmar": 2.3119,
+    "total": 73.63,
+    "pos_years": 6,
+    "n_years": 6,
+}
+ETF_LATEST = {"div": 0.3324, "cyb": 0.0, "au": 0.1745, "bond": 0.30, "short": 0.1931}
+
+
+class TestEtfVersion(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        raw = S.load_etf_raw(RAW, total_return=True)
+        cut = pd.Timestamp(CUTOFF)
+        raw = {k: v.loc[:cut] for k, v in raw.items()}
+        cls.px = S.build_frame(raw)
+        cls.out = S.backtest(cls.px)
+        cls.m = S.perf(cls.out["equity"], cash=cls.px[S.SHORT])
+
+    def test_etf_metrics_match_baseline(self):
+        for k, v in ETF_BASELINE.items():
+            got = self.m[k]
+            if isinstance(v, str):
+                self.assertEqual(got, v, k)
+            else:
+                self.assertAlmostEqual(float(got), float(v), places=2, msg=k)
+
+    def test_etf_weights_sum_and_bounds(self):
+        w = self.out[[f"w_{a}" for a in S.ASSETS]].sum(axis=1)
+        self.assertTrue(np.allclose(w, 1.0, atol=1e-9))
+        for a in S.ASSETS:
+            self.assertGreaterEqual(self.out[f"w_{a}"].min(), -1e-12, a)
+            self.assertLessEqual(self.out[f"w_{a}"].max(), 1.0 + 1e-12, a)
+
+    def test_etf_latest_weights(self):
+        last = self.out.iloc[-1]
+        for a, v in ETF_LATEST.items():
+            self.assertAlmostEqual(last[f"w_{a}"], v, places=3, msg=a)
+
+    def test_etf_no_lookahead(self):
+        # ETF 版受 511360 起始日约束，首个调仓日历史不足 MA200 → 债 50 / 短融 50
+        first = self.out.iloc[0]
+        self.assertAlmostEqual(first[f"w_{S.BOND}"], 0.5)
+        self.assertAlmostEqual(first[f"w_{S.SHORT}"], 0.5)
+
+    def test_etf_split_adjustment_removes_jump(self):
+        s = S._read_etf_series(RAW, S.DIV)
+        r = s.pct_change().dropna()
+        self.assertLess(r.abs().max(), 0.15, "512890 折算跳空应已还原")
+
+    def test_etf_map_codes(self):
+        self.assertEqual([S.ETF_NAMES[a][1] for a in S.ASSETS],
+                         ["512890", "159915", "159934", "511010", "511360"])
+
+
 if __name__ == "__main__":
     unittest.main()

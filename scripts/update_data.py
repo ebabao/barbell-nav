@@ -35,6 +35,7 @@ CSI_COLUMNS = [
 ]
 SINA_INDEX_COLUMNS = ["date", "open", "high", "low", "close", "volume"]
 SINA_FUTURES_COLUMNS = ["日期", "开盘价", "最高价", "最低价", "收盘价", "成交量", "持仓量", "动态结算价"]
+SINA_ETF_COLUMNS = ["date", "open", "high", "low", "close", "volume", "amount"]
 
 # 每个数据源：代码、本地文件、类型、日期列、收盘列、列顺序
 SOURCES = [
@@ -48,6 +49,22 @@ SOURCES = [
      "date": "date", "close": "close", "columns": SINA_INDEX_COLUMNS, "label": "创业板指"},
     {"code": "AU0", "file": "AU0.csv", "kind": "sina_futures",
      "date": "日期", "close": "收盘价", "columns": SINA_FUTURES_COLUMNS, "label": "沪金主连"},
+    {"code": "sh512890", "file": "512890.csv", "kind": "sina_etf",
+     "date": "date", "close": "close", "columns": SINA_ETF_COLUMNS, "label": "红利低波ETF"},
+    {"code": "sz159915", "file": "159915.csv", "kind": "sina_etf",
+     "date": "date", "close": "close", "columns": SINA_ETF_COLUMNS, "label": "创业板ETF"},
+    {"code": "sz159934", "file": "159934.csv", "kind": "sina_etf",
+     "date": "date", "close": "close", "columns": SINA_ETF_COLUMNS, "label": "黄金ETF"},
+    {"code": "sh511010", "file": "511010.csv", "kind": "sina_etf",
+     "date": "date", "close": "close", "columns": SINA_ETF_COLUMNS, "label": "国债ETF"},
+    {"code": "sh511360", "file": "511360.csv", "kind": "sina_etf",
+     "date": "date", "close": "close", "columns": SINA_ETF_COLUMNS, "label": "短融ETF"},
+]
+
+# 需同步分红表以还原全收益口径的 ETF
+DIVIDEND_SOURCES = [
+    {"code": "sh512890", "file": "div_512890.csv", "label": "红利低波ETF分红"},
+    {"code": "sh511010", "file": "div_511010.csv", "label": "国债ETF分红"},
 ]
 
 
@@ -66,6 +83,8 @@ def _fetch(src: dict, start: str, end: str) -> pd.DataFrame:
         df = ak.index_zh_daily_sina(symbol=src["code"])
     elif kind == "sina_futures":
         df = ak.futures_main_sina(symbol=src["code"])
+    elif kind == "sina_etf":
+        df = ak.fund_etf_hist_sina(symbol=src["code"])
     else:  # pragma: no cover
         raise ValueError(f"未知数据源类型: {kind}")
     if df is None or len(df) == 0:
@@ -150,6 +169,40 @@ def update_one(src: dict, today: str, dry_run: bool = False) -> dict:
     return res
 
 
+def update_dividends(dry_run: bool = False) -> list[dict]:
+    """同步 ETF 分红表（用于总收益口径还原；全量替换，内容未变则不写盘）。"""
+    import akshare as ak
+
+    out = []
+    for src in DIVIDEND_SOURCES:
+        res = {"code": src["code"], "label": src["label"], "file": src["file"],
+               "status": "ok", "new_rows": 0, "error": None}
+        try:
+            df = ak.fund_etf_dividend_sina(symbol=src["code"])
+            if df is None:
+                df = pd.DataFrame(columns=["日期", "累计分红"])
+            df = df[["日期", "累计分红"]]
+            df["日期"] = pd.to_datetime(df["日期"]).dt.strftime("%Y-%m-%d")
+            text = df.to_csv(index=False)
+            path = os.path.join(RAW, src["file"])
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    old = f.read()
+                if old == text:
+                    res["status"] = "noop"
+                    out.append(res)
+                    continue
+            res["new_rows"] = int(len(df))
+            if not dry_run:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+        except Exception as e:  # noqa: BLE001
+            res["status"] = "error"
+            res["error"] = f"{type(e).__name__}: {str(e)[:160]}"
+        out.append(res)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=dt.datetime.now(TZ).strftime("%Y-%m-%d"),
@@ -169,12 +222,20 @@ def main() -> int:
               f"{r['last_before']} -> {r['last_after']}"
               + (f" ERR={r['error']}" if r["error"] else ""))
 
+    div_results = update_dividends(args.dry_run)
+    for r in div_results:
+        print(f"[{r['code']}-div] {r['status']} rows={r['new_rows']}"
+              + (f" ERR={r['error']}" if r["error"] else ""))
+        if r["status"] == "error":
+            ok_all = False
+    results = results + div_results
+
     payload = {
         "at": dt.datetime.now(TZ).strftime("%Y-%m-%dT%H:%M:%S+08:00"),
         "date": args.date,
         "run_id": "sync-" + args.date.replace("-", ""),
         "status": "ok" if ok_all else "partial_error",
-        "source": "中证指数 / 新浪指数 / 新浪期货",
+        "source": "中证指数 / 新浪指数 / 新浪期货 / 新浪ETF",
         "fallback": False,
         "new_rows_total": int(sum(r["new_rows"] for r in results)),
         "results": results,

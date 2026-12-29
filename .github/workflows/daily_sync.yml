@@ -38,7 +38,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest
 
-      - name: 增量更新五类资产行情
+      - name: 增量更新五类资产 + 五只可实盘 ETF 行情
         id: update
         run: |
           set -o pipefail

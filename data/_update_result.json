@@ -1,20 +1,20 @@
 {
-  "at": "2026-12-29T17:54:08+08:00",
-  "date": "2026-12-29",
-  "run_id": "sync-20261229",
+  "at": "2026-12-30T10:23:07+08:00",
+  "date": "2026-12-30",
+  "run_id": "sync-20261230",
   "status": "ok",
   "source": "中证指数 / 新浪指数 / 新浪ETF",
   "fallback": false,
-  "new_rows_total": 1,
+  "new_rows_total": 8,
   "results": [
     {
       "code": "H20269",
       "label": "红利低波全收益",
       "file": "H20269.csv",
       "kind": "csindex",
-      "status": "updated",
-      "new_rows": 1,
-      "last_before": "2026-12-28",
+      "status": "noop",
+      "new_rows": 0,
+      "last_before": "2026-12-29",
       "last_after": "2026-12-29",
       "error": null
     },
@@ -23,10 +23,10 @@
       "label": "中证全债",
       "file": "H11001.csv",
       "kind": "csindex",
-      "status": "noop",
-      "new_rows": 0,
+      "status": "updated",
+      "new_rows": 1,
       "last_before": "2026-12-28",
-      "last_after": "2026-12-28",
+      "last_after": "2026-12-29",
       "error": null
     },
     {
@@ -34,10 +34,10 @@
       "label": "中证短融",
       "file": "H11014.csv",
       "kind": "csindex",
-      "status": "noop",
-      "new_rows": 0,
+      "status": "updated",
+      "new_rows": 1,
       "last_before": "2026-12-28",
-      "last_after": "2026-12-28",
+      "last_after": "2026-12-29",
       "error": null
     },
     {
@@ -45,10 +45,10 @@
       "label": "创业板指",
       "file": "sz399006.csv",
       "kind": "sina_index",
-      "status": "noop",
-      "new_rows": 0,
+      "status": "updated",
+      "new_rows": 1,
       "last_before": "2026-12-28",
-      "last_after": "2026-12-28",
+      "last_after": "2026-12-29",
       "error": null
     },
     {
@@ -56,10 +56,10 @@
       "label": "红利低波ETF",
       "file": "512890.csv",
       "kind": "sina_etf",
-      "status": "noop",
-      "new_rows": 0,
+      "status": "updated",
+      "new_rows": 1,
       "last_before": "2026-12-28",
-      "last_after": "2026-12-28",
+      "last_after": "2026-12-29",
       "error": null
     },
     {
@@ -67,10 +67,10 @@
       "label": "创业板ETF",
       "file": "159915.csv",
       "kind": "sina_etf",
-      "status": "noop",
-      "new_rows": 0,
+      "status": "updated",
+      "new_rows": 1,
       "last_before": "2026-12-28",
-      "last_after": "2026-12-28",
+      "last_after": "2026-12-29",
       "error": null
     },
     {
@@ -78,10 +78,10 @@
       "label": "黄金ETF",
       "file": "159934.csv",
       "kind": "sina_etf",
-      "status": "noop",
-      "new_rows": 0,
+      "status": "updated",
+      "new_rows": 1,
       "last_before": "2026-12-28",
-      "last_after": "2026-12-28",
+      "last_after": "2026-12-29",
       "error": null
     },
     {
@@ -89,10 +89,10 @@
       "label": "国债ETF",
       "file": "511010.csv",
       "kind": "sina_etf",
-      "status": "noop",
-      "new_rows": 0,
+      "status": "updated",
+      "new_rows": 1,
       "last_before": "2026-12-28",
-      "last_after": "2026-12-28",
+      "last_after": "2026-12-29",
       "error": null
     },
     {
@@ -100,10 +100,10 @@
       "label": "短融ETF",
       "file": "511360.csv",
       "kind": "sina_etf",
-      "status": "noop",
-      "new_rows": 0,
+      "status": "updated",
+      "new_rows": 1,
       "last_before": "2026-12-28",
-      "last_after": "2026-12-28",
+      "last_after": "2026-12-29",
       "error": null
     },
     {
